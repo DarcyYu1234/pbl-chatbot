@@ -68,6 +68,11 @@ async function init() {
   document.getElementById('createBtn').onclick         = onCreate;
   document.getElementById('batchCreateBtn').onclick    = onBatchCreate;
   document.getElementById('batchCsvBtn').onclick       = downloadBatchCsv;
+  // 编码前两位 = 年级：09=G9、08=G8。切换年级时起始号自动跟改（仍可手动改成平行班段位）
+  document.getElementById('batchGrade').onchange = (e) => {
+    document.getElementById('batchStartNum').value =
+      e.target.value === 'G9' ? '090001' : '080001';
+  };
   document.getElementById('refreshLogs').onclick       = refreshAll;
   document.getElementById('refreshConvs').onclick      = refreshAll;
   // ③ API 调用日志面板 折叠/展开（折叠时后台刷新照常进行）
@@ -341,7 +346,6 @@ async function onBatchCreate() {
   const startNum  = parseInt(document.getElementById('batchStartNum').value, 10);
   const group     = document.getElementById('batchGroup').value.trim();
   const grade     = document.getElementById('batchGrade').value;
-  const condition = document.getElementById('batchCondition').value;
   const classLbl  = document.getElementById('batchClass').value.trim();
   const emails = document.getElementById('batchNames').value
     .split('\n').map(s => s.trim()).filter(Boolean);
@@ -378,7 +382,7 @@ async function onBatchCreate() {
         class_label:  classLbl || null,
         group_label:  group || null,
         grade_level:  grade,
-        condition
+        condition:    'experimental' // 教师端建号的必然是实验组；对照组无账号
       })
     });
     const j = await r.json().catch(() => ({}));
@@ -397,12 +401,11 @@ async function onBatchCreate() {
 function downloadBatchCsv() {
   if (!batchRows.length) return;
   // UTF-8 BOM 保证 Excel 打开不乱码；此文件只存在教师本机，不上传
-  const head = '邮箱,编号/密码,组别,年级,条件,班级\n';
+  const head = '邮箱,编号/密码,组别,年级,班级\n';
   const grade = document.getElementById('batchGrade').value;
-  const cond  = document.getElementById('batchCondition').value;
   const classLbl = document.getElementById('batchClass').value.trim();
   const body  = batchRows
-    .map(r => `${r.email},${r.code},${r.group},${grade},${cond},${classLbl}`)
+    .map(r => `${r.email},${r.code},${r.group},${grade},${classLbl}`)
     .join('\n');
   const blob = new Blob(['\uFEFF' + head + body], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
