@@ -54,13 +54,19 @@
       <details>
         <summary>+ 批量生成账号（粘贴邮箱名单，一键生成）</summary>
         <div class="form-row">
-          <input id="batchStartNum" placeholder="密码/编号起始（09=9年级，08=8年级）" value="090001">
+          <input id="batchStartNum" placeholder="密码/编号起始（自动生成，可手改）" value="090101">
           <input id="batchGroup"    placeholder="组别（可选，如 G1）">
           <select id="batchGrade">
-            <option value="G9">G9（编号 09 开头）</option>
-            <option value="G8">G8（编号 08 开头）</option>
+            <option value="G9">G9（09 开头）</option>
+            <option value="G8">G8（08 开头）</option>
           </select>
-          <input id="batchClass" placeholder="班级标签（可选）">
+          <select id="batchClassNum">
+            <option value="1">1 班（01）</option>
+            <option value="2">2 班（02）</option>
+            <option value="3">3 班（03）</option>
+            <option value="4">4 班（04）</option>
+            <option value="5">5 班（05）</option>
+          </select>
         </div>
         <textarea id="batchNames" rows="5" style="width:100%;margin-top:8px"
           placeholder="每行一个学生邮箱（按顺序对应编码）：&#10;john.smith@school.edu&#10;emma.wong@school.edu&#10;…"></textarea>
@@ -69,9 +75,10 @@
           <button id="batchCsvBtn" style="display:none">⬇ 下载账密 CSV（存本地）</button>
         </div>
         <p class="muted small" style="margin-top:6px">
-          生成规则：<b>前两位 = 年级</b>（09=九年级，08=八年级），后四位为序号。
-          默认 G9 → 090001、090002…；G8 → 080001 起。该编码既是密码也是匿名编号。
-          平行班建议错开段位（如 G9 二班从 090101 起），切换年级时起始号会自动跟改。
+          编码规则（6 位）：<b>前两位 = 年级</b>（09=九年级，08=八年级）+
+          <b>中间两位 = 班号</b>（01=一班，02=二班…）+ <b>末两位 = 班内序号</b>。<br>
+          例：G9 一班 → <b>090101、090102…</b>；G9 二班 → 090201 起；G8 三班 → 080301 起。
+          年级 / 班号切换时起始号自动跟改（仍可手动改）。该编码既是密码也是匿名编号，班间互不相同。
           学生登录 = 学校邮箱 + 6 位数字密码。CSV 下载到你的电脑，不上传。
         </p>
         <pre id="batchResult" class="muted small" style="display:none;white-space:pre-wrap"></pre>
@@ -140,6 +147,6 @@
 
   </main>
 
-  <script type="module" src="/assets/teacher.js?v=20261129-4"></script>
+  <script type="module" src="/assets/teacher.js?v=20261129-5"></script>
 </body>
 </html>

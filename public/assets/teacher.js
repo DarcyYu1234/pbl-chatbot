@@ -69,10 +69,14 @@ async function init() {
   document.getElementById('batchCreateBtn').onclick    = onBatchCreate;
   document.getElementById('batchCsvBtn').onclick       = downloadBatchCsv;
   // 编码前两位 = 年级：09=G9、08=G8。切换年级时起始号自动跟改（仍可手动改成平行班段位）
-  document.getElementById('batchGrade').onchange = (e) => {
-    document.getElementById('batchStartNum').value =
-      e.target.value === 'G9' ? '090001' : '080001';
+  // 起始编号随 年级 + 班号 自动联动：09 + 01 + 01 → 090101（可手动覆盖）
+  const syncBatchStart = () => {
+    const gradeDigit = document.getElementById('batchGrade').value === 'G9' ? '09' : '08';
+    const classDigit = String(document.getElementById('batchClassNum').value).padStart(2, '0');
+    document.getElementById('batchStartNum').value = gradeDigit + classDigit + '01';
   };
+  document.getElementById('batchGrade').onchange    = syncBatchStart;
+  document.getElementById('batchClassNum').onchange = syncBatchStart;
   document.getElementById('refreshLogs').onclick       = refreshAll;
   document.getElementById('refreshConvs').onclick      = refreshAll;
   // ③ API 调用日志面板 折叠/展开（折叠时后台刷新照常进行）
@@ -346,7 +350,8 @@ async function onBatchCreate() {
   const startNum  = parseInt(document.getElementById('batchStartNum').value, 10);
   const group     = document.getElementById('batchGroup').value.trim();
   const grade     = document.getElementById('batchGrade').value;
-  const classLbl  = document.getElementById('batchClass').value.trim();
+  const classNum  = document.getElementById('batchClassNum').value;
+  const classLbl  = (grade === 'G9' ? '9年级' : '8年级') + classNum + '班';
   const emails = document.getElementById('batchNames').value
     .split('\n').map(s => s.trim()).filter(Boolean);
   const out    = document.getElementById('batchResult');
@@ -403,7 +408,8 @@ function downloadBatchCsv() {
   // UTF-8 BOM 保证 Excel 打开不乱码；此文件只存在教师本机，不上传
   const head = '邮箱,编号/密码,组别,年级,班级\n';
   const grade = document.getElementById('batchGrade').value;
-  const classLbl = document.getElementById('batchClass').value.trim();
+  const classNum = document.getElementById('batchClassNum').value;
+  const classLbl = (grade === 'G9' ? '9年级' : '8年级') + classNum + '班';
   const body  = batchRows
     .map(r => `${r.email},${r.code},${r.group},${grade},${classLbl}`)
     .join('\n');
