@@ -12,6 +12,10 @@ alter table public.profiles
   add column if not exists condition text
   check (condition in ('experimental','control'));
 
+-- 2.5) 组别: RP 设计中 3–4 人一小组（groups nested within classes），记录小组编号。
+alter table public.profiles
+  add column if not exists group_label text;
+
 -- 3) 教师端可读写这两列（profiles 的 RLS 已有教师策略则无需新增；
 --    若发现教师端改不了，在 SQL Editor 跑下面这段）:
 -- create policy "teacher can update student profiles" on public.profiles

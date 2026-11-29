@@ -338,7 +338,8 @@ function randomPwd() {
 }
 
 async function onBatchCreate() {
-  const prefix    = document.getElementById('batchPrefix').value.trim();
+  const startNum  = parseInt(document.getElementById('batchStartNum').value, 10);
+  const group     = document.getElementById('batchGroup').value.trim();
   const grade     = document.getElementById('batchGrade').value;
   const condition = document.getElementById('batchCondition').value;
   const classLbl  = document.getElementById('batchClass').value.trim();
@@ -348,6 +349,10 @@ async function onBatchCreate() {
   const csvBtn = document.getElementById('batchCsvBtn');
   const msg    = document.getElementById('studentMsg');
 
+  if (!Number.isInteger(startNum) || startNum < 0) {
+    msg.textContent = '请填写数字起始编号（如 090001）';
+    return;
+  }
   if (!emails.length) { msg.textContent = '请在文本框里粘贴学生邮箱（每行一个）'; return; }
   if (emails.length > 100) { msg.textContent = '一次最多 100 人'; return; }
   const bad = emails.filter(e => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
@@ -359,23 +364,25 @@ async function onBatchCreate() {
   const fails = [];
 
   for (let i = 0; i < emails.length; i++) {
-    const email    = emails[i].toLowerCase();
-    const code     = prefix ? prefix + String(i + 1).padStart(2, '0') : null;
-    const password = randomPwd();
+    const email = emails[i].toLowerCase();
+    // 数字编码既当匿名编号也当密码：090001, 090002, …（6 位补零，每人不同）
+    const code     = String(startNum + i).padStart(6, '0');
+    const password = code;
     const r = await authedFetch('/api/admin/students', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         email, password,
         display_name: email.split('@')[0], // 云端显示名用邮箱前缀
-        student_code: code,                // 匿名编号（可选），论文分析用
+        student_code: code,                // 匿名编号 = 密码编码，论文分析用
         class_label:  classLbl || null,
+        group_label:  group || null,
         grade_level:  grade,
         condition
       })
     });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) batchRows.push({ email, code: code || '', password });
+    if (r.ok) batchRows.push({ email, code, password, group });
     else fails.push(`${email}: ${j.error || 'unknown'}`);
   }
 
@@ -383,19 +390,19 @@ async function onBatchCreate() {
   out.textContent =
     `✅ 成功 ${batchRows.length} 人，失败 ${fails.length} 人` +
     (fails.length ? `\n失败明细：\n${fails.join('\n')}` : '') +
-    `\n\n学生用学校邮箱登录 + CSV 里的密码即可，无需注册。`;
+    `\n\n学生登录 = 学校邮箱 + 6 位数字密码（编码见 CSV）。`;
   if (batchRows.length) loadStudents();
 }
 
 function downloadBatchCsv() {
   if (!batchRows.length) return;
   // UTF-8 BOM 保证 Excel 打开不乱码；此文件只存在教师本机，不上传
-  const head = '邮箱,匿名编号,初始密码,年级,条件,班级\n';
+  const head = '邮箱,编号/密码,组别,年级,条件,班级\n';
   const grade = document.getElementById('batchGrade').value;
   const cond  = document.getElementById('batchCondition').value;
   const classLbl = document.getElementById('batchClass').value.trim();
   const body  = batchRows
-    .map(r => `${r.email},${r.code},${r.password},${grade},${cond},${classLbl}`)
+    .map(r => `${r.email},${r.code},${r.group},${grade},${cond},${classLbl}`)
     .join('\n');
   const blob = new Blob(['\uFEFF' + head + body], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
