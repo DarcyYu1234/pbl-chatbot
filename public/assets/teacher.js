@@ -326,8 +326,8 @@ async function onCreate() {
   loadStudents();
 }
 
-// ===== 批量生成账号（粘贴名单一键生成；姓名默认只进本地 CSV，不进云端）=====
-let batchRows = []; // {name, code, email, password}，供本地 CSV 下载
+// ===== 批量生成账号（粘贴学生邮箱名单；匿名编号供论文分析用）=====
+let batchRows = []; // {email, code, password}，供本地 CSV 下载
 
 function randomPwd() {
   // 6 位：去混淆字符集，避免 0/O、1/l/I
@@ -342,61 +342,60 @@ async function onBatchCreate() {
   const grade     = document.getElementById('batchGrade').value;
   const condition = document.getElementById('batchCondition').value;
   const classLbl  = document.getElementById('batchClass').value.trim();
-  const cloudName = document.getElementById('batchCloudName').checked;
-  const names = document.getElementById('batchNames').value
+  const emails = document.getElementById('batchNames').value
     .split('\n').map(s => s.trim()).filter(Boolean);
   const out    = document.getElementById('batchResult');
   const csvBtn = document.getElementById('batchCsvBtn');
   const msg    = document.getElementById('studentMsg');
 
-  if (!prefix) { msg.textContent = '请填写学号前缀'; return; }
-  if (!names.length) { msg.textContent = '请在文本框里粘贴学生名单（每行一个姓名）'; return; }
-  if (names.length > 100) { msg.textContent = '一次最多 100 人'; return; }
+  if (!emails.length) { msg.textContent = '请在文本框里粘贴学生邮箱（每行一个）'; return; }
+  if (emails.length > 100) { msg.textContent = '一次最多 100 人'; return; }
+  const bad = emails.filter(e => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
+  if (bad.length) { msg.textContent = '以下不是有效邮箱，请检查：\n' + bad.join(', '); return; }
 
   batchRows = [];
   out.style.display = 'block';
-  out.textContent = `创建中…（共 ${names.length} 人）`;
+  out.textContent = `创建中…（共 ${emails.length} 人）`;
   const fails = [];
 
-  for (let i = 0; i < names.length; i++) {
-    const name     = names[i];
-    const code     = prefix + String(i + 1).padStart(2, '0');
-    const email    = code + '@pbl.local';
+  for (let i = 0; i < emails.length; i++) {
+    const email    = emails[i].toLowerCase();
+    const code     = prefix ? prefix + String(i + 1).padStart(2, '0') : null;
     const password = randomPwd();
     const r = await authedFetch('/api/admin/students', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         email, password,
-        display_name: cloudName ? name : code, // 默认云端只显示学号
-        student_code: code,
+        display_name: email.split('@')[0], // 云端显示名用邮箱前缀
+        student_code: code,                // 匿名编号（可选），论文分析用
         class_label:  classLbl || null,
         grade_level:  grade,
         condition
       })
     });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) batchRows.push({ name, code, email, password });
-    else fails.push(`${name}（${code}）: ${j.error || 'unknown'}`);
+    if (r.ok) batchRows.push({ email, code: code || '', password });
+    else fails.push(`${email}: ${j.error || 'unknown'}`);
   }
 
   csvBtn.style.display = batchRows.length ? '' : 'none';
   out.textContent =
     `✅ 成功 ${batchRows.length} 人，失败 ${fails.length} 人` +
     (fails.length ? `\n失败明细：\n${fails.join('\n')}` : '') +
-    `\n\n学生登录时只输学号（如 8A01）+ 密码。账密对照请下载 CSV 保存到本地。`;
+    `\n\n学生用学校邮箱登录 + CSV 里的密码即可，无需注册。`;
   if (batchRows.length) loadStudents();
 }
 
 function downloadBatchCsv() {
   if (!batchRows.length) return;
-  // UTF-8 BOM 保证 Excel 打开中文姓名不乱码；此文件只存在教师本机，不上传
-  const head = '姓名,学号,登录名,初始密码,年级,条件,班级\n';
+  // UTF-8 BOM 保证 Excel 打开不乱码；此文件只存在教师本机，不上传
+  const head = '邮箱,匿名编号,初始密码,年级,条件,班级\n';
   const grade = document.getElementById('batchGrade').value;
   const cond  = document.getElementById('batchCondition').value;
   const classLbl = document.getElementById('batchClass').value.trim();
   const body  = batchRows
-    .map(r => `${r.name},${r.code},${r.email},${r.password},${grade},${cond},${classLbl}`)
+    .map(r => `${r.email},${r.code},${r.password},${grade},${cond},${classLbl}`)
     .join('\n');
   const blob = new Blob(['\uFEFF' + head + body], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');

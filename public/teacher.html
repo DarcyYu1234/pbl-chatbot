@@ -52,9 +52,9 @@
       </table>
 
       <details>
-        <summary>+ 批量生成账号（粘贴名单，一键生成）</summary>
+        <summary>+ 批量生成账号（粘贴邮箱名单，一键生成）</summary>
         <div class="form-row">
-          <input id="batchPrefix" placeholder="学号前缀（如 8A）">
+          <input id="batchPrefix" placeholder="匿名编号前缀（可选，如 8A → 用于论文匿名报告）">
           <select id="batchGrade">
             <option value="G8">G8</option>
             <option value="G9">G9</option>
@@ -66,19 +66,15 @@
           <input id="batchClass" placeholder="班级标签（可选）">
         </div>
         <textarea id="batchNames" rows="5" style="width:100%;margin-top:8px"
-          placeholder="每行一个学生姓名，按顺序生成学号：&#10;王小明&#10;李华&#10;…"></textarea>
-        <label class="muted small" style="display:block;margin-top:4px">
-          <input type="checkbox" id="batchCloudName">
-          把姓名也存入云端（默认不存：云端只显示学号，姓名只写进你下载的本地 CSV）
-        </label>
+          placeholder="每行一个学生邮箱（按顺序生成匿名编号）：&#10;john.smith@school.edu&#10;emma.wong@school.edu&#10;…"></textarea>
         <div class="row" style="margin-top:8px">
           <button id="batchCreateBtn">批量生成并创建</button>
           <button id="batchCsvBtn" style="display:none">⬇ 下载账密 CSV（存本地）</button>
         </div>
         <p class="muted small" style="margin-top:6px">
-          生成规则：第 1 行 → 8A01，第 2 行 → 8A02…密码随机 6 位。
-          学生登录时只输学号（如 8A01），不用输邮箱。
-          CSV 下载到你的电脑（含姓名↔学号↔密码对照），不上传云端。
+          生成规则：学生用<b>自己的学校邮箱</b>登录（无需注册），密码随机 6 位。
+          每人同时自动分配一个匿名编号（前缀+序号，如 8A01），论文分析/导出数据用编号，
+          不出现邮箱和姓名。CSV（邮箱↔编号↔密码对照）下载到你的电脑，不上传。
         </p>
         <pre id="batchResult" class="muted small" style="display:none;white-space:pre-wrap"></pre>
       </details>
@@ -86,8 +82,8 @@
       <details>
         <summary>+ 新建单个学生账号</summary>
         <div class="form-row">
-          <input id="newEmail" placeholder="登录名（如 8A05，自动补 @pbl.local）">
-          <input id="newName"  placeholder="云端显示名（建议填学号，勿填真名）">
+          <input id="newEmail" placeholder="学生学校邮箱（登录用）">
+          <input id="newName"  placeholder="云端显示名（默认用邮箱前缀）">
           <input id="newCode"  placeholder="学号">
           <input id="newClass" placeholder="班级（可选）">
           <input id="newPwd"   placeholder="初始密码（≥ 6 位）">
@@ -146,6 +142,6 @@
 
   </main>
 
-  <script type="module" src="/assets/teacher.js?v=20261129-1"></script>
+  <script type="module" src="/assets/teacher.js?v=20261129-2"></script>
 </body>
 </html>
