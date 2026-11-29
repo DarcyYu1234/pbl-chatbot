@@ -215,6 +215,14 @@ async function onStage() {
 async function loadStudents() {
   const r  = await authedFetch('/api/admin/students');
   const j  = await r.json();
+  const msg = document.getElementById('studentMsg');
+  if (!r.ok) {
+    // 接口失败（如令牌失效）必须显式提示，避免看起来像"数据丢了"
+    msg.textContent = '学生列表加载失败：' + (j.error || '未知错误') +
+      (j.error === 'unauthenticated' ? '（登录已过期，请退出后重新登录）' : '');
+    return;
+  }
+  if (msg) msg.textContent = '';
   const all = j.students || [];
 
   // 班级筛选下拉框：选项 = 数据里实际存在的班级（动态生成，保留当前选择）
