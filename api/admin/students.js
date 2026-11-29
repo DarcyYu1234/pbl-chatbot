@@ -19,7 +19,7 @@ module.exports = async function handler(req, res) {
       // 1) profiles 列表（只返回学生，排除教师）
       const { data: profiles, error } = await supabaseAdmin
         .from('profiles')
-        .select('id, role, display_name, student_code, class_label, created_at')
+        .select('id, role, display_name, student_code, class_label, grade_level, condition, created_at')
         .eq('role', 'student')
         .order('created_at', { ascending: true });
       if (error) throw error;
@@ -33,7 +33,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const { email, password, display_name, student_code, class_label } = req.body || {};
+      const { email, password, display_name, student_code, class_label, grade_level, condition } = req.body || {};
       if (!email || !password) return res.status(400).json({ error: 'email_and_password_required' });
       if (password.length < 6)    return res.status(400).json({ error: 'password_too_short' });
 
@@ -46,10 +46,12 @@ module.exports = async function handler(req, res) {
       if (createErr) return res.status(400).json({ error: createErr.message });
 
       // 覆盖 profile（触发器会先创建一个默认 student，这里只更新额外字段）
-      if (student_code || class_label) {
+      if (student_code || class_label || grade_level || condition) {
         await supabaseAdmin.from('profiles').update({
           student_code: student_code || null,
           class_label:  class_label  || null,
+          grade_level:  grade_level  || null,
+          condition:    condition    || null,
           role: 'student'
         }).eq('id', created.user.id);
       }

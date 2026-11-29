@@ -52,17 +52,49 @@
       </table>
 
       <details>
-        <summary>+ 新建学生账号</summary>
+        <summary>+ 批量生成账号（粘贴名单，一键生成）</summary>
         <div class="form-row">
-          <input id="newEmail" placeholder="邮箱（学生登录用）">
-          <input id="newName"  placeholder="学生姓名">
-          <input id="newCode"  placeholder="学号（可选）">
+          <input id="batchPrefix" placeholder="学号前缀（如 8A）">
+          <select id="batchGrade">
+            <option value="G8">G8</option>
+            <option value="G9">G9</option>
+          </select>
+          <select id="batchCondition">
+            <option value="experimental">实验组（用 AI）</option>
+            <option value="control">对照组（不用 AI）</option>
+          </select>
+          <input id="batchClass" placeholder="班级标签（可选）">
+        </div>
+        <textarea id="batchNames" rows="5" style="width:100%;margin-top:8px"
+          placeholder="每行一个学生姓名，按顺序生成学号：&#10;王小明&#10;李华&#10;…"></textarea>
+        <label class="muted small" style="display:block;margin-top:4px">
+          <input type="checkbox" id="batchCloudName">
+          把姓名也存入云端（默认不存：云端只显示学号，姓名只写进你下载的本地 CSV）
+        </label>
+        <div class="row" style="margin-top:8px">
+          <button id="batchCreateBtn">批量生成并创建</button>
+          <button id="batchCsvBtn" style="display:none">⬇ 下载账密 CSV（存本地）</button>
+        </div>
+        <p class="muted small" style="margin-top:6px">
+          生成规则：第 1 行 → 8A01，第 2 行 → 8A02…密码随机 6 位。
+          学生登录时只输学号（如 8A01），不用输邮箱。
+          CSV 下载到你的电脑（含姓名↔学号↔密码对照），不上传云端。
+        </p>
+        <pre id="batchResult" class="muted small" style="display:none;white-space:pre-wrap"></pre>
+      </details>
+
+      <details>
+        <summary>+ 新建单个学生账号</summary>
+        <div class="form-row">
+          <input id="newEmail" placeholder="登录名（如 8A05，自动补 @pbl.local）">
+          <input id="newName"  placeholder="云端显示名（建议填学号，勿填真名）">
+          <input id="newCode"  placeholder="学号">
           <input id="newClass" placeholder="班级（可选）">
           <input id="newPwd"   placeholder="初始密码（≥ 6 位）">
         </div>
         <div class="row" style="margin-top:8px">
           <button id="createBtn">创建</button>
-          <span id="createTip" class="muted small">创建后请把邮箱 + 初始密码告知学生。</span>
+          <span id="createTip" class="muted small">创建后把学号 + 初始密码告知学生。</span>
         </div>
       </details>
       <p id="studentMsg" class="muted small"></p>
@@ -114,6 +146,6 @@
 
   </main>
 
-  <script type="module" src="/assets/teacher.js?v=20260919-3"></script>
+  <script type="module" src="/assets/teacher.js?v=20261129-1"></script>
 </body>
 </html>

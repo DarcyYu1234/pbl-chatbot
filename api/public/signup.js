@@ -13,6 +13,18 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST')   return res.status(405).end();
 
   try {
+    // 注册开关：settings 表 signup_enabled 默认关闭。
+    // 账号统一由教师在教师端创建（/api/admin/students），保证云端不含真实姓名、
+    // 且外部人员无法自助注册。需要临时开放时把 settings 里该 key 的值改为 true。
+    const { data: cfg } = await supabaseAdmin
+      .from('settings')
+      .select('value')
+      .eq('key', 'signup_enabled')
+      .single();
+    if (!cfg || cfg.value !== true) {
+      return res.status(403).json({ error: 'signup_disabled' });
+    }
+
     const { email, password, display_name, class_label } = req.body || {};
 
     if (!email || !password || !display_name) {

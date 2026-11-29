@@ -40,7 +40,10 @@ document.getElementById('loginBtn').onclick = async () => {
   errBox.textContent = '';
   const email    = document.getElementById('email').value.trim();
   const password = document.getElementById('password').value;
-  if (!email || !password) { errBox.textContent = '请输入邮箱和密码'; return; }
+  if (!email || !password) { errBox.textContent = '请输入账号和密码'; return; }
+  // 学生账号没有真实邮箱：教师批量创建的账号是 学号@pbl.local。
+  // 登录框只填学号（如 8A01），这里自动补全域名；教师用完整邮箱登录不受影响。
+  if (!email.includes('@')) email = email.trim() + '@pbl.local';
 
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) { errBox.textContent = error.message; return; }
