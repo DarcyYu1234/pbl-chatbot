@@ -77,6 +77,8 @@ async function init() {
   };
   document.getElementById('batchGrade').onchange    = syncBatchStart;
   document.getElementById('batchClassNum').onchange = syncBatchStart;
+  // ② 学生列表班级筛选：切换即重新渲染
+  document.getElementById('classFilter').onchange   = loadStudents;
   document.getElementById('refreshLogs').onclick       = refreshAll;
   document.getElementById('refreshConvs').onclick      = refreshAll;
   // ③ API 调用日志面板 折叠/展开（折叠时后台刷新照常进行）
@@ -209,9 +211,23 @@ async function onStage() {
 async function loadStudents() {
   const r  = await authedFetch('/api/admin/students');
   const j  = await r.json();
+  const all = j.students || [];
+
+  // 班级筛选下拉框：选项 = 数据里实际存在的班级（动态生成，保留当前选择）
+  const filter  = document.getElementById('classFilter');
+  const counter = document.getElementById('classCount');
+  const prev    = filter.value;
+  const classes = [...new Set(all.map(s => (s.class_label || '').trim()).filter(Boolean))].sort();
+  filter.innerHTML = '<option value="">全部班级</option>' +
+    classes.map(c => `<option value="${escape(c)}">${escape(c)}</option>`).join('');
+  if (classes.includes(prev)) filter.value = prev;
+
+  const students = filter.value ? all.filter(s => (s.class_label || '').trim() === filter.value) : all;
+  counter.textContent = `显示 ${students.length} / 共 ${all.length} 人`;
+
   const tbody = document.querySelector('#studentsTbl tbody');
   tbody.innerHTML = '';
-  for (const s of (j.students || [])) {
+  for (const s of students) {
     const tr = document.createElement('tr');
     tr.dataset.id = s.id;
     const when = new Date(s.created_at).toLocaleDateString();

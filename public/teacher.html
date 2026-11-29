@@ -44,6 +44,13 @@
     <!-- ② 学生账号管理 -->
     <section class="panel">
       <h2>② 学生账号管理</h2>
+      <div class="row" style="margin-bottom:8px">
+        <span class="muted small">班级筛选：</span>
+        <select id="classFilter" style="min-width:150px">
+          <option value="">全部班级</option>
+        </select>
+        <span id="classCount" class="muted small"></span>
+      </div>
       <table class="tbl" id="studentsTbl">
         <thead>
           <tr><th>邮箱</th><th>姓名</th><th>学号</th><th>班级</th><th>创建时间</th><th>操作</th></tr>
@@ -147,6 +154,6 @@
 
   </main>
 
-  <script type="module" src="/assets/teacher.js?v=20261129-5"></script>
+  <script type="module" src="/assets/teacher.js?v=20261129-6"></script>
 </body>
 </html>
