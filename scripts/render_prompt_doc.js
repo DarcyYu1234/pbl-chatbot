@@ -17,7 +17,7 @@ out.push('每轮实际发给 DeepSeek 的消息序列：');
 out.push('');
 out.push('```');
 out.push('[system]  共同人设（PERSONA）+ 当前阶段规则（STAGE_PROMPTS[stage]）');
-out.push('[history] 该生此前若干轮对话（最多 20 轮）');
+out.push('[history] 该生此前与当前阶段相关的对话（按学生×阶段隔离，最多 40 条消息，约 20 轮）');
 out.push('[user]    学生本轮原话');
 out.push('[system?] 由 api/chat.js 注入的运行时语言指令（贴在最后一条 user 之后）');
 out.push('```');
