@@ -56,11 +56,8 @@ async function init() {
     location.href = '/';
   };
 
-  // 第一次加载（按顺序：控制 → 学生 → 日志 → 对话）
-  await loadCtrl();
-  await loadStudents();
-  await loadLogs();
-  await loadConversations();
+  // 第一次加载（并行拉取，避免串行排队一个慢全部慢）
+  await Promise.all([loadCtrl(), loadStudents(), loadLogs(), loadConversations()]);
 
   // 事件绑定 —— 按钮一次刷新两个面板（API 日志 + 对话记录）
   document.getElementById('chatbotToggleBtn').onclick = onToggleBtn;
@@ -79,15 +76,16 @@ async function init() {
   document.getElementById('batchClassNum').onchange = syncBatchStart;
   // ② 学生列表班级筛选：切换即重新渲染
   document.getElementById('classFilter').onchange   = loadStudents;
-  document.getElementById('refreshLogs').onclick       = refreshAll;
-  document.getElementById('refreshConvs').onclick      = refreshAll;
-  // ③ API 调用日志面板 折叠/展开（折叠时后台刷新照常进行）
+  document.getElementById('refreshLogs').onclick       = () => refreshAll(true);
+  document.getElementById('refreshConvs').onclick      = () => refreshAll(true);
+  // ③ API 调用日志面板 折叠/展开（折叠时自动刷新跳过重接口，省带宽提速）
   document.getElementById('logsCollapseBtn').onclick   = () => {
     const body = document.getElementById('logsBody');
     const btn  = document.getElementById('logsCollapseBtn');
     const willShow = body.style.display === 'none';
     body.style.display = willShow ? '' : 'none';
     btn.textContent    = willShow ? '▾ 折叠' : '▸ 展开';
+    logsCollapsed = !willShow;
   };
   document.getElementById('exportLogsBtn').onclick     = () => downloadApiLogs();
   document.getElementById('exportConvsBtn').onclick    = () => downloadConversations();
@@ -96,18 +94,21 @@ async function init() {
   if (b1) b1.onclick = () => downloadConvJson();
   if (b2) b2.onclick = () => downloadLogJson();
 
-  // 自动刷新：每 15 秒一次，UI 上有明显视觉反馈
-  setInterval(refreshAll, 15000);
+  // 自动刷新：每 60 秒一次；页面切到后台时暂停；日志面板折叠时跳过两个重接口。
+  // 手动点「刷新」按钮仍全量刷新。
+  setInterval(() => {
+    if (document.hidden) return;
+    refreshAll(false);
+  }, 60000);
 }
 
-async function refreshAll() {
+async function refreshAll(force = true) {
   flashRefreshBtn();
-  await Promise.all([
-    loadCtrl(),
-    loadLogs(),
-    loadConversations(),
-    loadStudents()
-  ]);
+  const jobs = [loadCtrl(), loadStudents()];
+  // 日志 + 对话记录是最重的两个接口（200 行 join / 全量对话）；
+  // 折叠状态下的定时刷新跳过它们，手动刷新(force)仍拉全量
+  if (force || !logsCollapsed) jobs.push(loadLogs(), loadConversations());
+  await Promise.all(jobs);
 }
 
 function flashRefreshBtn() {
@@ -122,6 +123,9 @@ function flashRefreshBtn() {
 }
 
 console.log('[teacher.js] build: multi-session (role storage key + fresh token)');
+
+// ③ API 日志面板是否处于折叠状态（折叠时定时刷新跳过重接口）
+let logsCollapsed = false;
 
 async function getAccessToken() {
   // 每次请求现取 token；临近过期(≤60s)自动刷新，避免拿到失效 JWT
