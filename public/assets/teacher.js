@@ -76,6 +76,7 @@ async function init() {
   document.getElementById('batchClassNum').onchange = syncBatchStart;
   // ② 学生列表班级筛选：切换即重新渲染
   document.getElementById('classFilter').onchange   = loadStudents;
+  document.getElementById('downloadStudentsBtn').onclick = downloadStudentsCsv;
   document.getElementById('refreshLogs').onclick       = () => refreshAll(true);
   document.getElementById('refreshConvs').onclick      = () => refreshAll(true);
   // ③ API 调用日志面板 折叠/展开（折叠时自动刷新跳过重接口，省带宽提速）
@@ -224,6 +225,7 @@ async function loadStudents() {
   }
   if (msg) msg.textContent = '';
   const all = j.students || [];
+  currentStudents = all; // 缓存全量，供「下载名单 CSV」使用
 
   // 班级筛选下拉框：选项 = 数据里实际存在的班级（动态生成，保留当前选择）
   const filter  = document.getElementById('classFilter');
@@ -365,6 +367,7 @@ async function onCreate() {
 
 // ===== 批量生成账号（粘贴学生邮箱名单；匿名编号供论文分析用）=====
 let batchRows = []; // {email, code, password}，供本地 CSV 下载
+let currentStudents = []; // loadStudents 拉到的全部学生，供「下载名单」用
 
 function randomPwd() {
   // 6 位：去混淆字符集，避免 0/O、1/l/I
@@ -445,6 +448,26 @@ function downloadBatchCsv() {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `学生账密对照表_${Date.now()}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// 一键下载当前学生名单（跟随班级筛选；密码为单向哈希无法反查，编号列即批量生成时的初始密码）
+function downloadStudentsCsv() {
+  if (!currentStudents.length) { alert('当前没有可下载的学生账号'); return; }
+  const filter = document.getElementById('classFilter');
+  const chosen = filter ? filter.value : '';
+  const rows = chosen ? currentStudents.filter(s => (s.class_label || '').trim() === chosen) : currentStudents;
+  const head = '邮箱,编号/初始密码,云端显示名,班级,年级,组别,条件,创建时间\n';
+  const body = rows.map(s => {
+    const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    return [s.email, s.student_code, s.display_name, s.class_label,
+            s.grade_level, s.group_label, s.condition, s.created_at].map(cell).join(',');
+  }).join('\n');
+  const blob = new Blob(['\uFEFF' + head + body], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `学生名单_${chosen ? chosen + '_' : ''}${Date.now()}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
 }
