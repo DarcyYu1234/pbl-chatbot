@@ -213,6 +213,17 @@ async function onStage() {
     r.ok ? `当前阶段已切换到 ${STAGE_DISPLAY[stage]}` : '更新失败';
 }
 
+// 学生排序键：编号(6位)=年级2位+班级2位+序号2位，按它升序即 年级→班级→序号。
+// 无编号的老账号用 grade_level + class_label 兜底，排在同班有编号者之后。
+function studentSortKey(s) {
+  const code = String(s.student_code || '').trim();
+  if (/^\d{6}$/.test(code)) return code;
+  const g = s.grade_level === 'G9' ? '09' : (s.grade_level === 'G8' ? '08' : '99');
+  const cm = String(s.class_label || '').match(/(\d+)\s*班/);
+  const c = cm ? cm[1].padStart(2, '0') : '99';
+  return g + c + '9999';
+}
+
 async function loadStudents() {
   const r  = await authedFetch('/api/admin/students');
   const j  = await r.json();
@@ -224,8 +235,11 @@ async function loadStudents() {
     return;
   }
   if (msg) msg.textContent = '';
-  const all = j.students || [];
-  currentStudents = all; // 缓存全量，供「下载名单 CSV」使用
+  // 按年级 → 班级 → 序号自动排序（编号即排序键）
+  const all = (j.students || []).slice().sort(
+    (a, b) => studentSortKey(a).localeCompare(studentSortKey(b))
+  );
+  currentStudents = all; // 缓存全量（已排序），供「下载名单 CSV」使用
 
   // 班级筛选下拉框：选项 = 数据里实际存在的班级（动态生成，保留当前选择）
   const filter  = document.getElementById('classFilter');
