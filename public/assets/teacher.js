@@ -79,15 +79,12 @@ async function init() {
   document.getElementById('downloadStudentsBtn').onclick = downloadStudentsCsv;
   document.getElementById('refreshLogs').onclick       = () => refreshAll(true);
   document.getElementById('refreshConvs').onclick      = () => refreshAll(true);
+  // ② 学生账号管理 折叠/展开（后台刷新照常，数据不丢）
+  bindCollapse('studentsCollapseBtn', 'studentsBody');
   // ③ API 调用日志面板 折叠/展开（折叠时自动刷新跳过重接口，省带宽提速）
-  document.getElementById('logsCollapseBtn').onclick   = () => {
-    const body = document.getElementById('logsBody');
-    const btn  = document.getElementById('logsCollapseBtn');
-    const willShow = body.style.display === 'none';
-    body.style.display = willShow ? '' : 'none';
-    btn.textContent    = willShow ? '▾ 折叠' : '▸ 展开';
-    logsCollapsed = !willShow;
-  };
+  bindCollapse('logsCollapseBtn', 'logsBody', () => { logsCollapsed = !logsCollapsed; });
+  // ④ 学生对话记录 折叠/展开（后台刷新照常）
+  bindCollapse('convsCollapseBtn', 'convsBody');
   document.getElementById('exportLogsBtn').onclick     = () => downloadApiLogs();
   document.getElementById('exportConvsBtn').onclick    = () => downloadConversations();
   const b1 = document.getElementById('exportConvJsonBtn');
@@ -127,6 +124,19 @@ console.log('[teacher.js] build: multi-session (role storage key + fresh token)'
 
 // ③ API 日志面板是否处于折叠状态（折叠时定时刷新跳过重接口）
 let logsCollapsed = false;
+
+// 通用折叠/展开绑定：点击按钮切换 body 显示，并同步按钮文字
+function bindCollapse(btnId, bodyId, onChange) {
+  const btn = document.getElementById(btnId);
+  const body = document.getElementById(bodyId);
+  if (!btn || !body) return;
+  btn.onclick = () => {
+    const willShow = body.style.display === 'none';
+    body.style.display = willShow ? '' : 'none';
+    btn.textContent = willShow ? '▾ 折叠' : '▸ 展开';
+    if (onChange) onChange();
+  };
+}
 
 async function getAccessToken() {
   // 每次请求现取 token；临近过期(≤60s)自动刷新，避免拿到失效 JWT

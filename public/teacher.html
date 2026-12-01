@@ -43,7 +43,11 @@
 
     <!-- ② 学生账号管理 -->
     <section class="panel">
-      <h2>② 学生账号管理</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0">② 学生账号管理</h2>
+        <button id="studentsCollapseBtn" style="margin:0" title="折叠/展开学生账号面板">▾ 折叠</button>
+      </div>
+      <div id="studentsBody">
       <div class="row" style="margin-bottom:8px">
         <span class="muted small">班级筛选：</span>
         <select id="classFilter" style="min-width:150px">
@@ -107,6 +111,7 @@
         </div>
       </details>
       <p id="studentMsg" class="muted small"></p>
+      </div>
     </section>
 
     <!-- ③ API 调用日志 -->
@@ -143,18 +148,21 @@
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
         <h2 style="margin:0">④ 学生对话记录</h2>
         <div style="display:flex;gap:8px">
+          <button id="convsCollapseBtn" style="margin:0" title="折叠/展开对话记录面板">▾ 折叠</button>
           <button id="exportConvsBtn" data-txt="⬇ 下载 CSV" style="margin:0" title="全部学生与 chatbot 对话的完整明细（含邮箱）CSV">⬇ 下载 CSV</button>
           <button id="exportConvJsonBtn" data-txt="JSON" style="margin:0" title="下载对话明细的 JSON（供脚本/质性分析）">JSON</button>
           <button id="refreshConvs" style="margin:0">🔄 刷新全部</button>
         </div>
       </div>
+      <div id="convsBody">
       <p class="muted small">所有学生 × 四个阶段的完整对话（按学生活跃度排序）。点击学生行展开查看。</p>
       <div id="convList"></div>
       <p class="muted small" style="margin-top:8px">💡 提示：学生只能在"当前阶段"发言；切换阶段前/后的对话都会保留。</p>
+      </div>
     </section>
 
   </main>
 
-  <script type="module" src="/assets/teacher.js?v=20261201-2"></script>
+  <script type="module" src="/assets/teacher.js?v=20261201-3"></script>
 </body>
 </html>
